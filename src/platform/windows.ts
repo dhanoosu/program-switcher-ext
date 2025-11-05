@@ -1,11 +1,3 @@
-function parseJsonSafe<T>(jsonLine: string, context: string): T {
-  try {
-    return JSON.parse(jsonLine);
-  } catch (error) {
-    console.error(`Failed to parse PowerShell JSON output in ${context}:`, jsonLine);
-    throw new Error(`Invalid JSON from PowerShell (${context}): ${error}`);
-  }
-}
 // Windows platform implementation
 
 import { exec } from "child_process";
@@ -13,6 +5,15 @@ import { promisify } from "util";
 import { join } from "path";
 import { Icon, WindowManagement, showHUD, closeMainWindow } from "@raycast/api";
 import { ProgramInfo, PlatformAdapter, FilterOption } from "./types";
+
+function parsePowerShellJson(jsonLine: string): Record<string, unknown>[] {
+  try {
+    return JSON.parse(jsonLine) as Record<string, unknown>[];
+  } catch (error) {
+    console.error("Failed to parse PowerShell JSON output:", jsonLine);
+    throw new Error(`Invalid JSON from PowerShell: ${error}`);
+  }
+}
 
 const execAsync = promisify(exec);
 
@@ -52,7 +53,7 @@ export class WindowsPlatformAdapter implements PlatformAdapter {
     const jsonLine = lines[lines.length - 1].trim();
 
     // Parse JSON with error handling
-    const psWindows = parseJsonSafe<Array<Record<string, unknown>>>(jsonLine, "getProgramsNative");
+    const psWindows = parsePowerShellJson(jsonLine);
 
     return psWindows
       .map((psWin: Record<string, unknown>) => ({
@@ -87,7 +88,7 @@ export class WindowsPlatformAdapter implements PlatformAdapter {
     const jsonLine = lines[lines.length - 1].trim();
 
     // Parse JSON with error handling
-    const psWindows = parseJsonSafe<Array<Record<string, unknown>>>(jsonLine, "getProgramsAPI");
+    const psWindows = parsePowerShellJson(jsonLine);
 
     // Create a map of handle to title from PowerShell
     const titleMap = new Map<string, string>();
